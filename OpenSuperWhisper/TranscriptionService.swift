@@ -285,7 +285,10 @@ class TranscriptionService: ObservableObject {
             if ["zh", "ja", "ko"].contains(settings.selectedLanguage) && settings.useAsianAutocorrect && !cleanedText.isEmpty {
                 processedText = AutocorrectWrapper.format(cleanedText)
             }
-            
+
+            // Apply vocabulary replacements
+            processedText = self.applyVocabularyReplacements(text: processedText, vocabulary: settings.vocabularyEntries)
+
             let finalText = processedText.isEmpty ? "No speech detected in the audio" : processedText
             
             await MainActor.run {
@@ -355,6 +358,19 @@ class TranscriptionService: ObservableObject {
             return vocabContext
         }
         return basePrompt + ". " + vocabContext
+    }
+
+    /// Applies vocabulary replacements to transcribed text with case preservation.
+    private func applyVocabularyReplacements(text: String, vocabulary: [VocabularyEntry]) -> String {
+        var result = text
+
+        for entry in vocabulary where entry.isEnabled && entry.isReplacementEntry {
+            if let replacement = entry.replacement {
+                result = result.replacingOccurrencesCasePreserving(of: entry.inputWord, with: replacement)
+            }
+        }
+
+        return result
     }
 
     nonisolated func convertAudioToPCM(fileURL: URL, progressCallback: @escaping @Sendable (Float) -> Void) async throws -> [Float]? {
