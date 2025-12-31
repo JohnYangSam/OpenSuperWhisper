@@ -71,4 +71,26 @@ final class AppPreferences {
     
     @OptionalUserDefault(key: "selectedMicrophoneData")
     var selectedMicrophoneData: Data?
+
+    @UserDefault(key: "vocabularyEntriesData", defaultValue: Data())
+    var vocabularyEntriesData: Data
+
+    var vocabularyEntries: [VocabularyEntry] {
+        get {
+            guard !vocabularyEntriesData.isEmpty else { return [] }
+            do {
+                return try JSONDecoder().decode([VocabularyEntry].self, from: vocabularyEntriesData)
+            } catch {
+                print("Failed to decode vocabulary entries: \(error)")
+                return []
+            }
+        }
+        set {
+            do {
+                vocabularyEntriesData = try JSONEncoder().encode(newValue)
+            } catch {
+                print("Failed to encode vocabulary entries: \(error)")
+            }
+        }
+    }
 }
