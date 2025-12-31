@@ -87,7 +87,13 @@ class SettingsViewModel: ObservableObject {
             AppPreferences.shared.useAsianAutocorrect = useAsianAutocorrect
         }
     }
-    
+
+    @Published var vocabularyEntries: [VocabularyEntry] {
+        didSet {
+            AppPreferences.shared.vocabularyEntries = vocabularyEntries
+        }
+    }
+
     init() {
         let prefs = AppPreferences.shared
         self.selectedLanguage = prefs.whisperLanguage
@@ -102,7 +108,8 @@ class SettingsViewModel: ObservableObject {
         self.debugMode = prefs.debugMode
         self.playSoundOnRecordStart = prefs.playSoundOnRecordStart
         self.useAsianAutocorrect = prefs.useAsianAutocorrect
-        
+        self.vocabularyEntries = prefs.vocabularyEntries
+
         if let savedPath = prefs.selectedModelPath {
             self.selectedModelURL = URL(fileURLWithPath: savedPath)
         }
@@ -175,13 +182,20 @@ struct SettingsView: View {
                     Label("Transcription", systemImage: "text.bubble")
                 }
                 .tag(2)
-            
+
+            // Vocabulary Settings
+            VocabularyView(vocabularyEntries: $viewModel.vocabularyEntries)
+                .tabItem {
+                    Label("Vocabulary", systemImage: "text.book.closed")
+                }
+                .tag(3)
+
             // Advanced Settings
             advancedSettings
                 .tabItem {
                     Label("Advanced", systemImage: "gear")
                 }
-                .tag(3)
+                .tag(4)
             }
         .padding()
         .frame(width: 550)
