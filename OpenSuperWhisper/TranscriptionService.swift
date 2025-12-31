@@ -187,7 +187,8 @@ class TranscriptionService: ObservableObject {
             
             params.temperature = Float(settings.temperature)
             params.noSpeechThold = Float(settings.noSpeechThreshold)
-            params.initialPrompt = settings.initialPrompt.isEmpty ? nil : settings.initialPrompt
+            let enhancedPrompt = buildEnhancedPrompt(basePrompt: settings.initialPrompt, vocabulary: settings.vocabularyEntries)
+            params.initialPrompt = enhancedPrompt.isEmpty ? nil : enhancedPrompt
             
             // Set up the abort callback
             typealias GGMLAbortCallback = @convention(c) (UnsafeMutableRawPointer?) -> Bool
@@ -339,7 +340,23 @@ class TranscriptionService: ObservableObject {
     func getContext() -> MyWhisperContext? {
         return context
     }
-    
+
+    /// Builds an enhanced initial prompt by appending vocabulary words as context.
+    private func buildEnhancedPrompt(basePrompt: String, vocabulary: [VocabularyEntry]) -> String {
+        let enabledWords = vocabulary
+            .filter { $0.isEnabled }
+            .map { $0.inputWord }
+
+        guard !enabledWords.isEmpty else { return basePrompt }
+
+        let vocabContext = "Context: " + enabledWords.joined(separator: ", ")
+
+        if basePrompt.isEmpty {
+            return vocabContext
+        }
+        return basePrompt + ". " + vocabContext
+    }
+
     nonisolated func convertAudioToPCM(fileURL: URL, progressCallback: @escaping @Sendable (Float) -> Void) async throws -> [Float]? {
         return try await Task.detached(priority: .userInitiated) {
             let audioFile = try AVAudioFile(forReading: fileURL)
